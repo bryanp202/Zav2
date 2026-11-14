@@ -290,14 +290,14 @@ pub struct Parser {
         const scratch_start = self.start_scratch();
         defer self.clear_scratch(scratch_start);
 
-        const identifier = self.parse_identifier();
-        if (identifier.is_err()) ereturn Result::[AstNodeIndex, void]::Err(0 as void);
-        const name = identifier.unwrap_ok();
-
         const generic_params = self.parse_generic_params(scratch_start);
         if (generic_params.is_err()) ereturn Result::[AstNodeIndex, void]::Err(0 as void);
         const { _0: generics, _1: generic_count } = generic_params.unwrap_ok();
         self.clear_scratch(scratch_start);
+
+        const identifier = self.parse_identifier();
+        if (identifier.is_err()) ereturn Result::[AstNodeIndex, void]::Err(0 as void);
+        const name = identifier.unwrap_ok();
 
         if (!self.eat(TokenType::LeftParen, ErrorType::ExpectedLeftParen)) {
             ereturn Result::[AstNodeIndex, void]::Err(0 as void);
@@ -390,7 +390,6 @@ pub struct Parser {
         const identifier = self.parse_identifier();
         if (identifier.is_err()) ereturn Result::[AstNodeIndex, void]::Err(0 as void);
         const name = identifier.unwrap_ok();
-
         
         const generic_params = self.parse_generic_params(scratch_start);
         if (generic_params.is_err()) ereturn Result::[AstNodeIndex, void]::Err(0 as void);

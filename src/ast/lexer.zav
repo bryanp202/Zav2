@@ -329,6 +329,7 @@ pub struct Lexer {
                         }
                         continue;
                     } else if (self.peek_next() == '*') {
+                        self.start = self.curr;
                         self.advance();
                         self.advance();
                         var error = true;
