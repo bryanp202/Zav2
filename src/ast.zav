@@ -136,9 +136,8 @@ pub struct Ast {
             AstNodeType::UseItem => (node as *item::UseItem).fmt(fmt, self, index, indent);
             /* sub items */
             AstNodeType::StructureField => (node as *item::StructureField).fmt(fmt, self, indent);
-            AstNodeType::UseTree => (node as *item::UseTree).fmt(fmt, self, index, indent);
-            AstNodeType::UseTreeSimple => (node as *item::UseTreeSimple).fmt(fmt, self);
-            AstNodeType::UseTreeNested => (node as *item::UseTreeNested).fmt(fmt, self, indent);
+            AstNodeType::UseItemSimple => (node as *item::UseItemSimple).fmt(fmt, self);
+            AstNodeType::UseItemNested => (node as *item::UseItemNested).fmt(fmt, self, indent);
             // other
             AstNodeType::Poison => (node as *AstPoison).fmt(fmt);
             else => @abort("unsupported node type: %llu at index %llu\n", type, index);
@@ -212,6 +211,12 @@ pub struct OptionalAstNodeIndex {
 pub struct SpanIndex {
     _private_index: u32;
 
+    pub fn as_optional(self: *const SpanIndex) OptionalSpanIndex {
+        var optional: OptionalSpanIndex = undefined;
+        optional._private_index = self._private_index;
+        return optional;
+    }
+
     overload== (self: SpanIndex, other: SpanIndex) bool {
         return self._private_index == other._private_index;
     }
@@ -220,6 +225,12 @@ pub struct SpanIndex {
 /// 4294967295 is null
 pub struct OptionalSpanIndex {
     _private_index: u32;
+
+    pub fn None() OptionalSpanIndex {
+        var self: OptionalSpanIndex = undefined;
+        self._private_index = 4294967295 as u32;
+        return self;
+    }
 
     pub fn is_some(self: *const OptionalSpanIndex) bool {
         return self._private_index != 4294967295;
@@ -340,9 +351,8 @@ pub enum AstNodeType {
     UseItem,
     /* sub items */
     StructureField,
-    UseTree,
-    UseTreeSimple,
-    UseTreeNested,
+    UseItemSimple,
+    UseItemNested,
 
     /* stmt: maybe all expr at somepoint */
     // special stmt

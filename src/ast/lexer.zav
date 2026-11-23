@@ -60,7 +60,7 @@ pub struct Lexer {
             '.' => tt = self.match('.') ? TokenType::DotDot
                 : self.match('(') ? TokenType::DotParen
                 : TokenType::Dot;
-            ':' => tt = self.match(':') ? self.match('[') ? TokenType::ScopeSquare : TokenType::Scope : TokenType::Colon;
+            ':' => tt = self.match(':') ? self.match('[') ? TokenType::ScopeSquare : self.match('{') ? TokenType::ScopeBrace : TokenType::Scope : TokenType::Colon;
             '[' => tt = self.match(']') ? TokenType::ArrayType : TokenType::LeftSquare;
             ']' => tt = TokenType::RightSquare;
             '{' => tt = TokenType::LeftBrace;
@@ -409,6 +409,7 @@ pub enum TokenType {
     Comma,
     Colon,
     Scope, // ::
+    ScopeBrace, // ::{
     ScopeSquare, // ::[
     Semicolon,
     QuestionMark,
