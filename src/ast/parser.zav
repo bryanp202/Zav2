@@ -1693,6 +1693,7 @@ pub struct Parser {
             TokenType::LeftParen => return self.parse_tuple_pattern(token);
             TokenType::LeftBrace => return self.parse_destruct_pattern(token);
             TokenType::LeftSquare => return self.parse_array_pattern(token);
+            else => ereturn Result::[AstNodeIndex, void]::Err(0 as void);
         }
     }
 
