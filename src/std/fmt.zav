@@ -210,7 +210,7 @@ pub enum TextColor {
     BrightBlack,
     BrightRed,
     BrightGreen,
-    BryightYellow,
+    BrightYellow,
     BrightBlue,
     BrightMagenta,
     BrightCyan,

@@ -1362,7 +1362,7 @@ pub struct Parser {
             return Result::[AstNodeIndex, void]::Ok(index);
         }
 
-        const ident_node = ast::ty::IdentType::new(
+        const ident_node = ast::expr::IdentExpr::new(
             self.store_span_since(name),
             self.ast.interner.intern(name.lexeme),
         );
@@ -1645,7 +1645,7 @@ pub struct Parser {
             }
             self.set_node(field_index, &generic.unwrap_ok() as *u32);
         } else {
-            const ident_node = ast::ty::IdentType::new(
+            const ident_node = ast::expr::IdentExpr::new(
                 self.store_span_since(name),
                 self.ast.interner.intern(name.lexeme),
             );
