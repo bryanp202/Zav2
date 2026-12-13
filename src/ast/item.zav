@@ -1,4 +1,5 @@
 use ::std::fmt::Formatter;
+use ::std::option::Option;
 
 use super::Ast;
 use super::AstNodeType;
@@ -10,6 +11,7 @@ use super::OptionalSpanIndex;
 use super::Identifier;
 use super::Parameter;
 use super::symbol::Symbol;
+use super::lexer::TokenType;
 
 pub struct DeclItem {
     type: AstNodeType;
@@ -140,7 +142,7 @@ pub struct FnItem {
                 fmt.unsafe_cstr_ptr(", ");
                 generic.fmt(fmt, ast);
             }
-            fmt.unsafe_cstr_ptr("]");
+            fmt.unsafe_cstr_ptr("] ");
         }
 
         fmt.slice(ast.interner.get(self.name_sym));
@@ -238,7 +240,7 @@ pub struct StructItem {
                 fmt.unsafe_cstr_ptr(", ");
                 generic.fmt(fmt, ast);
             }
-            fmt.unsafe_cstr_ptr("]");
+            fmt.unsafe_cstr_ptr("] ");
         }
 
         if (self.where_count > 0) {
@@ -427,6 +429,78 @@ pub struct UseItem {
     }
 }
 
+pub struct OverloadItem {
+    type: AstNodeType;
+    pad: u16;
+    param_count: u8;
+    where_count: u8;
+    operator: OverloadableOperator;
+    params: AstExtraIndex; // list of Parameter
+    wheres: AstExtraIndex; // list of AstNode (exprs)
+    ret_type: AstNodeIndex;
+    body: AstNodeIndex;
+
+    pub fn new(
+        param_count: u8,
+        where_count: u8,
+        operator: OverloadableOperator,
+        params: AstExtraIndex,
+        wheres: AstExtraIndex,
+        ret_type: AstNodeIndex,
+        body: AstNodeIndex,
+    ) OverloadItem {
+        var self: OverloadItem = undefined;
+        self.type = AstNodeType::OverloadItem;
+        self.pad = 0 as u16;
+        self.param_count = param_count;
+        self.where_count = where_count;
+        self.operator = operator;
+        self.params = params;
+        self.wheres = wheres;
+        self.ret_type = ret_type;
+        self.body = body;
+        return self;
+    }
+
+    pub fn fmt(self: *const OverloadItem, fmt: *Formatter, ast: *const Ast, indent: u64) void {
+        fmt.unsafe_cstr_ptr("overload");
+        fmt_overloadable_operator(self.operator, fmt);
+        fmt.unsafe_cstr_ptr(" ");
+
+        fmt.unsafe_cstr_ptr("(");
+        if (self.param_count > 0) {
+            const first_param = &ast.extra.items[self.params._private_index] as *Parameter;
+            first_param.fmt(fmt, ast, indent);
+            for (1..self.param_count, &first_param[1]) |_, param| {
+                fmt.unsafe_cstr_ptr(", ");
+                param.fmt(fmt, ast, indent);
+            }
+        }
+        fmt.unsafe_cstr_ptr(") ");
+        ast.display_node(fmt, self.ret_type._private_index, indent);
+
+        if (self.where_count > 0) {
+            fmt.newline();
+            Ast::fmt_indent(fmt, indent);
+            fmt.unsafe_cstr_ptr("where");
+            fmt.newline();
+
+            const where_clause_indent = indent + 1 as u8;
+            const first_where = &ast.extra.items[self.wheres._private_index];
+            for (0..self.where_count, first_where) |_, where_clause| {
+                Ast::fmt_indent(fmt, where_clause_indent);
+                ast.display_node(fmt, where_clause.*, indent);
+                fmt.unsafe_cstr_ptr(",");
+                fmt.newline();
+            }
+            Ast::fmt_indent(fmt, indent);
+        } else {
+            fmt.unsafe_cstr_ptr(" ");
+        }
+        ast.display_node(fmt, self.body._private_index, indent);
+    }
+}
+
 pub struct UseItemSimple {
     type: AstNodeType;
     segment_count: u8;
@@ -541,4 +615,88 @@ pub struct StructureField {
         ast.display_node(fmt, self.ty._private_index, indent);
         fmt.unsafe_cstr_ptr(";");
     }
+}
+
+pub enum OverloadableOperator {
+    Invert,
+    MinusOrSub,
+    Bang,
+    RefOrBitAnd,
+    DerefOrMul,
+    Or,
+    And,
+    CompareE,
+    CompareNE,
+    CompareL,
+    CompareLE,
+    CompareG,
+    CompareGE,
+    BitOr,
+    BitXor,
+    ShiftR,
+    ShiftL,
+    Add,
+    Div,
+    Rem,
+    Index,
+    Call,
+}
+
+pub fn tt_to_overloadable_operator(tt: TokenType) Option[OverloadableOperator] {
+    var op: OverloadableOperator = undefined;
+    switch (tt) {
+        TokenType::Tilde => op = OverloadableOperator::Invert;
+        TokenType::Minus => op = OverloadableOperator::MinusOrSub;
+        TokenType::Bang => op = OverloadableOperator::Bang;
+        TokenType::Ampersand => op = OverloadableOperator::RefOrBitAnd;
+        TokenType::Star => op = OverloadableOperator::DerefOrMul;
+        TokenType::Or => op = OverloadableOperator::Or;
+        TokenType::And => op = OverloadableOperator::And;
+        TokenType::EqualEqual => op = OverloadableOperator::CompareE;
+        TokenType::BangEqual => op = OverloadableOperator::CompareNE;
+        TokenType::Less => op = OverloadableOperator::CompareL;
+        TokenType::LessEqual => op = OverloadableOperator::CompareLE;
+        TokenType::Greater => op = OverloadableOperator::CompareG;
+        TokenType::GreaterEqual => op = OverloadableOperator::CompareGE;
+        TokenType::Pipe => op = OverloadableOperator::BitOr;
+        TokenType::Caret => op = OverloadableOperator::BitXor;
+        TokenType::ShiftRight => op = OverloadableOperator::ShiftR;
+        TokenType::ShiftLeft => op = OverloadableOperator::ShiftL;
+        TokenType::Plus => op = OverloadableOperator::Add;
+        TokenType::Slash => op = OverloadableOperator::Div;
+        TokenType::Percent => op = OverloadableOperator::Rem;
+        TokenType::ArrayType => op = OverloadableOperator::Index;
+        TokenType::LeftParen => op = OverloadableOperator::Call;
+        else => return Option::[OverloadableOperator]::None();
+    }
+    return Option::[OverloadableOperator]::Some(op);
+}
+fn fmt_overloadable_operator(self: OverloadableOperator, fmt: *Formatter) void {
+    var op: *const u8 = undefined;
+    switch (self) {
+        OverloadableOperator::Invert => op = "~";
+        OverloadableOperator::MinusOrSub => op = "-";
+        OverloadableOperator::Bang => op = "!";
+        OverloadableOperator::RefOrBitAnd => op = "&";
+        OverloadableOperator::DerefOrMul => op = "*";
+        OverloadableOperator::Or => op = "(or)";
+        OverloadableOperator::And => op = "(and)";
+        OverloadableOperator::CompareE => op = "==";
+        OverloadableOperator::CompareNE => op = "!=";
+        OverloadableOperator::CompareL => op = "<";
+        OverloadableOperator::CompareLE => op = "<=";
+        OverloadableOperator::CompareG => op = ">";
+        OverloadableOperator::CompareGE => op = ">=";
+        OverloadableOperator::BitOr => op = "|";
+        OverloadableOperator::BitXor => op = "^";
+        OverloadableOperator::ShiftR => op = ">>";
+        OverloadableOperator::ShiftL => op = "<<";
+        OverloadableOperator::Add => op = "+";
+        OverloadableOperator::Div => op = "/";
+        OverloadableOperator::Rem => op = "%";
+        OverloadableOperator::Index => op = "[]";
+        OverloadableOperator::Call => op = "()";
+        else => @abort("invalid OverloadableOperator: %llu\n", self);
+    }
+    fmt.unsafe_cstr_ptr(op);
 }

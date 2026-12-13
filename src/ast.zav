@@ -134,6 +134,7 @@ pub struct Ast {
             AstNodeType::UnionItem => (node as *item::UnionItem).fmt(fmt, self, indent);
             AstNodeType::EnumItem => (node as *item::EnumItem).fmt(fmt, self, indent);
             AstNodeType::UseItem => (node as *item::UseItem).fmt(fmt, self, index, indent);
+            AstNodeType::OverloadItem => (node as *item::OverloadItem).fmt(fmt, self, indent);
             /* sub items */
             AstNodeType::StructureField => (node as *item::StructureField).fmt(fmt, self, indent);
             AstNodeType::UseItemSimple => (node as *item::UseItemSimple).fmt(fmt, self);
@@ -349,6 +350,7 @@ pub enum AstNodeType {
     UnionItem,
     EnumItem,
     UseItem,
+    OverloadItem,
     /* sub items */
     StructureField,
     UseItemSimple,

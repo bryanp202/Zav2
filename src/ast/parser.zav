@@ -77,7 +77,7 @@ pub struct Parser {
     path: PathBuf;
     ast: Ast;
     submods: List[SubModule];
-    errors: List[Error];  
+    errors: List[Error];
 
     fn new(interner: SymbolInterner, path: PathBuf, src: Slice[u8]) Parser {
         var self: Parser = undefined;
@@ -417,7 +417,9 @@ pub struct Parser {
         self.clear_scratch(scratch_start);
 
         while (!self.check(TokenType::RightBrace)) {
-            const associated_item = self.parse_item();
+            const associated_item = self.match(TokenType::Overload)
+                ? self.parse_overload_item()
+                : self.parse_item();
             if (associated_item.is_err()) ereturn associated_item;
             self.scratch.push(associated_item.unwrap_ok()._private_index);
         }
@@ -441,6 +443,64 @@ pub struct Parser {
             wheres,
             fields,
             items,
+        );
+        self.set_node(index, &node as *u32);
+        return Result::[AstNodeIndex, void]::Ok(index);
+    }
+
+    fn parse_overload_item(self: *Parser) Result[AstNodeIndex, void] {
+        const index = self.reserve_node(@sizeof(0 as item::OverloadItem));
+        edefer self.unreserve_node(index);
+        const scratch_start = self.start_scratch();
+        defer self.clear_scratch(scratch_start);
+
+        var operator: item::OverloadableOperator = undefined;
+        const maybe_in_paren = self.match(TokenType::LeftParen);
+        if (maybe_in_paren and self.match(TokenType::RightParen)) {
+            operator = item::OverloadableOperator::Call;
+        } else {
+            const op = item::tt_to_overloadable_operator(self.curr.type);
+            if (op.is_none()) ereturn Result::[AstNodeIndex, void]::Err(0 as void);
+            self.advance();
+            operator = op.unwrap();
+            if (
+                operator == item::OverloadableOperator::Call
+                and !self.eat(TokenType::RightParen, ErrorType::ExpectedRightParen)
+                or maybe_in_paren and !self.eat(TokenType::RightParen, ErrorType::ExpectedRightParen)
+            ) {
+                ereturn Result::[AstNodeIndex, void]::Err(0 as void);
+            }
+        }
+
+        if (!self.eat(TokenType::LeftParen, ErrorType::ExpectedLeftParen)) {
+            ereturn Result::[AstNodeIndex, void]::Err(0 as void);
+        }
+        const fn_params = self.parse_params(scratch_start, TokenType::RightParen, ErrorType::ExpectedRightParen);
+        if (fn_params.is_err()) ereturn Result::[AstNodeIndex, void]::Err(0 as void);
+        const { _0: params, _1: param_count } = fn_params.unwrap_ok();
+        self.clear_scratch(scratch_start);
+
+        const ret_type = self.parse_type();
+        if (ret_type.is_err()) ereturn ret_type;
+
+        const where_clauses = self.parse_where_clauses(scratch_start);
+        if (where_clauses.is_err()) ereturn Result::[AstNodeIndex, void]::Err(0 as void);
+        const { _0: wheres, _1: where_count } = where_clauses.unwrap_ok();
+        if (!self.eat(TokenType::LeftBrace, ErrorType::ExpectedLeftBrace)) {
+            ereturn Result::[AstNodeIndex, void]::Err(0 as void); 
+        }
+
+        const body = self.parse_block_stmt();
+        if (body.is_err()) ereturn body;
+
+        const node = item::OverloadItem::new(
+            param_count as u8,
+            where_count as u8,
+            operator,
+            params,
+            wheres,
+            ret_type.unwrap_ok(),
+            body.unwrap_ok(),
         );
         self.set_node(index, &node as *u32);
         return Result::[AstNodeIndex, void]::Ok(index);

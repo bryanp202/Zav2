@@ -565,7 +565,6 @@ pub enum TrailingOp {
     Conversion,
     Index,
     Field,
-    TupleField,
 }
 
 pub enum PrimativeType {
