@@ -54,6 +54,22 @@ pub enum Ordering {
     Greater,
 }
 
+pub struct ReverseOrd[T] {
+    item: T;
+
+    pub fn cmp(self: *const ReverseOrd[T], other: *const ReverseOrd[T]) Ordering
+    where
+        IsComparable::[T, T],
+    {
+        const ord = cmp::[T, T](&self.item, &other.item);
+        switch (ord) {
+            Ordering::Greater => return Ordering::Less;
+            Ordering::Equal => return Ordering::Equal;
+            Ordering::Less => return Ordering::Greater;
+        }
+    }
+}
+
 pub fn [L, R] IsComparable() void {
     compif (L::cmp(nullptr as *const L, nullptr as *const R): Ordering) {}
     else {
@@ -74,9 +90,9 @@ pub fn [L, R] cmp(lhs: *const L, rhs: *const R) Ordering {
 }
 
 pub fn [A, B] IsAnyDrop2() void {
-    compif (A::free()) {}
+    compif (A::free) {}
     else {
-        B::free();
+        B::free;
     }
 }
 

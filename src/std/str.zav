@@ -3,6 +3,7 @@ use super::mem;
 use super::math::max;
 use super::fmt::Formatter;
 use super::hash::Hasher;
+use super::ops::Ordering;
 
 /// A mutatable string
 /// Owns the data it holds
@@ -240,6 +241,16 @@ pub struct CStr {
             return true;
         }
         return mem::eql::[u8](self.len, self.ptr, other.ptr);
+    }
+
+    pub fn cmp(self: *const CStr, other: *const CStr) Ordering {
+        const min_len = ::std::math::min::[u64](self.len, other.len);
+        for (0..min_len, self.ptr) |i, c| {
+            if (c.* < other.ptr[i]) return Ordering::Less;
+            if (c.* > other.ptr[i]) return Ordering::Greater;
+        }
+        if (self.len == other.len) return Ordering::Equal;
+        return self.len > other.len ? Ordering::Greater : Ordering::Less;
     }
 
     pub fn [H] hash(self: *const CStr, hasher: *H) void
