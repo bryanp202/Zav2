@@ -81,7 +81,10 @@ pub fn [L, R] IsComparable() void {
     }
 }
 
-pub fn [L, R] cmp(lhs: *const L, rhs: *const R) Ordering {
+pub fn [L, R] cmp(lhs: *const L, rhs: *const R) Ordering
+where
+    IsComparable::[L, R],
+{
     compif (L::cmp) {
         return lhs.cmp(rhs);
     } else {
