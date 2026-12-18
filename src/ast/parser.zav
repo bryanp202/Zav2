@@ -122,7 +122,7 @@ pub struct Parser {
         self.advance();
 
         while (!self.at_end()) {
-            const global_item = self.parse_item();
+            const global_item = self.parse_global_item();
             if (global_item.is_err()) {
                 self.global_synchronize();
                 continue;
@@ -170,7 +170,7 @@ pub struct Parser {
     ///////////////////////
     //    Item Parsing   //
     ///////////////////////
-    fn parse_item(self: *Parser) Result[AstNodeIndex, void] {
+    fn parse_global_item(self: *Parser) Result[AstNodeIndex, void] {
         const is_public = self.match(TokenType::Pub);
         const token = self.advance();
         switch (token.type) {
@@ -182,7 +182,26 @@ pub struct Parser {
             TokenType::Union => return self.parse_union_item(is_public);
             TokenType::Struct => return self.parse_struct_item(is_public);
             TokenType::Use => return self.parse_use_item(is_public);
-            else => return Result::[AstNodeIndex, void]::Err(self.error(ErrorType::InvalidItem));
+            else => return Result::[AstNodeIndex, void]::Err(self.error(ErrorType::InvalidGlobalItem));
+        }
+    }
+
+    fn parse_associated_item(self: *Parser) Result[AstNodeIndex, void] {
+        const is_public = self.match(TokenType::Pub);
+        if (is_public and self.curr.type == TokenType::Overload) {
+            self.error(ErrorType::InvalidPubModifier);
+        }
+        const token = self.advance();
+        switch (token.type) {
+            TokenType::Const
+            | TokenType::Var => return self.parse_decl_item(is_public);
+            TokenType::Enum => return self.parse_enum_item(is_public);
+            TokenType::Fn => return self.parse_fn_item(is_public);
+            TokenType::Union => return self.parse_union_item(is_public);
+            TokenType::Struct => return self.parse_struct_item(is_public);
+            TokenType::Use => return self.parse_use_item(is_public);
+            TokenType::Overload => return self.parse_overload_item();
+            else => return Result::[AstNodeIndex, void]::Err(self.error(ErrorType::InvalidAssociatedItem));
         }
     }
 
@@ -417,9 +436,7 @@ pub struct Parser {
         self.clear_scratch(scratch_start);
 
         while (!self.check(TokenType::RightBrace)) {
-            const associated_item = self.match(TokenType::Overload)
-                ? self.parse_overload_item()
-                : self.parse_item();
+            const associated_item = self.parse_associated_item();
             if (associated_item.is_err()) ereturn associated_item;
             self.scratch.push(associated_item.unwrap_ok()._private_index);
         }

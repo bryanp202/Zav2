@@ -404,7 +404,8 @@ pub enum ErrorType {
     ExpectedInteger,
     ExpectedSemicolon,
     ExpectedQuestionMark,
-    InvalidItem,
+    InvalidGlobalItem,
+    InvalidAssociatedItem,
     InvalidCharLiteral,
     InvalidDigitSeperator,
     InvalidExpr,
@@ -412,6 +413,7 @@ pub enum ErrorType {
     InvalidScientificNotation,
     InvalidScope,
     InvalidType,
+    InvalidPubModifier,
     OverflowItem,
     OverflowEnum,
     OverflowField,
@@ -456,7 +458,8 @@ fn error_type_to_msg(type: ErrorType) *const u8 {
         ErrorType::ExpectedSemicolon => msg = "expected ';'";
         ErrorType::ExpectedIdentifier => msg = "expected an identifier";
         ErrorType::ExpectedInteger => msg = "expected integer literal";
-        ErrorType::InvalidItem => msg = "invalid global level item";
+        ErrorType::InvalidGlobalItem => msg = "invalid global level item";
+        ErrorType::InvalidAssociatedItem => msg = "invalid associated item";
         ErrorType::InvalidCharLiteral => msg = "invalid char literal";
         ErrorType::InvalidDigitSeperator => msg = "expected digit seperator to be between two digits";
         ErrorType::InvalidExpr => msg = "invalid expression";
@@ -464,6 +467,7 @@ fn error_type_to_msg(type: ErrorType) *const u8 {
         ErrorType::InvalidScientificNotation => msg = "invalid floating point scientific notation";
         ErrorType::InvalidScope => msg = "invalid scope";
         ErrorType::InvalidType => msg = "invalid type";
+        ErrorType::InvalidPubModifier => msg = "invalid pub modifier";
         ErrorType::OverflowItem => msg = "overflow of global items (max: 2^32 - 1)";
         ErrorType::OverflowEnum => msg = "overflow of enum variants (max: 2^32 - 1)";
         ErrorType::OverflowField => msg = "overflow of structure fields (max: 2^16 - 1)";
