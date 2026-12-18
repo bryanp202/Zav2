@@ -7,7 +7,7 @@ pub enum Error {
     FailedToJoinThread,
 }
 
-pub fn osId() u64 {
+pub fn os_id() u64 {
     return @currentThreadId();
 }
 
