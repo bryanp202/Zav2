@@ -50,6 +50,7 @@ pub fn [T] channel() Tuple2[Sender[T], Receiver[T]] {
 
     chan._0._inner = arc.clone();
     chan._1._inner = arc;
+    chan._1._cache = Deque::[T]::new();
 
     return chan;
 }
@@ -72,6 +73,7 @@ pub fn [T] sync_channel(capacity: u64) Tuple2[SyncSender[T], Receiver[T]] {
 
     chan._0._inner = arc.clone();
     chan._1._inner = arc;
+    chan._1._cache = Deque::[T]::new();
 
     return chan;
 }
@@ -248,7 +250,6 @@ pub struct Receiver[T] {
                 lock.release();
                 return Option::[T]::None();
             }
-
             lock = CondVar::wait::[Inner[T]](
                 &self._inner.get().empty_condvar,
                 lock
